@@ -40,6 +40,10 @@ Open an issue. The most useful responses are:
 - prior work the paper has missed or misread
 - results from implementing the verifier for the shipment case
 
+## Citing
+
+Use GitHub's "Cite this repository" button, or the details in [CITATION.cff](CITATION.cff).
+
 ## How this was written
 
 Alex Navarro used Anthropic's Claude to help draft the paper and OpenAI Codex, a separate AI agent, to review the original and revised drafts. The second review supplied the test cases. Both reviews were AI-assisted technical critiques, with no institutional endorsement and no independent human peer review. The author takes responsibility for the paper.
