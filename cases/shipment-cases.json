@@ -1,0 +1,929 @@
+{
+  "title": "One shipping label — proposed comparison cases",
+  "source": "Alex Navarro, Verifying delegated authority across agent boundaries, draft of 19 December 2026",
+  "prepared_by": "OpenAI Codex, second review on 19 December 2026",
+  "status": "Analytical test data for discussion. The case IDs, assumed policy and expected results were supplied by the reviewer. Expected results use the assumptions below. No format, error names or implementation results are claimed by the paper.",
+  "how_to_read": [
+    "Each case starts independently. Steps in the same case run in order. A race step explicitly allows either serial ordering.",
+    "Unless overridden, every purchase is an authenticated request at the carrier with a fresh proof, a matching valid chain and authority to receive a confirmation. Each order uses the common fixed fields below.",
+    "A chain of ceilings lists the root first, in integer US cents. Each hop changes the holder key. The remaining delegation depth counts down from the number of hops to zero. The normal root belongs to the purchasing agent and the final holder is the broker.",
+    "Assume signatures, mandate evidence, schema, versions and time checks are valid except for the stated variation. These are semantic cases without encoded tokens or key material.",
+    "A success includes acceptance, execution and confirmation unless the step supplies a different provider event. A lost reply describes what the carrier records even if the caller receives nothing.",
+    "Compare business state and authorized disclosures, allowing different internal error codes and additional audit or replay records. The expected fields do not prescribe public error messages."
+  ],
+  "common_input": {
+    "account": "C17",
+    "order": "731",
+    "destination": "D4",
+    "destination_revision": 7,
+    "audience": "carrier",
+    "operation": "buy_one_shipping_label",
+    "currency": "USD",
+    "authorization": "A731",
+    "ceiling_chain_cents": [
+      3000,
+      2500
+    ],
+    "max_uses": 1,
+    "issued_second": 0,
+    "valid_from_second": 0,
+    "expiry_second": 300,
+    "T_seconds": 300,
+    "S_seconds": 0,
+    "W_seconds": 5,
+    "default_purchase_second": 60,
+    "default_amount_cents": 2400
+  },
+  "reviewer_choices": {
+    "amount": "Compare all-in amounts in integer cents, inclusive of the ceiling. The USD 30 ceiling is also the total budget for this fixture. Once the single use is spent, any nominal balance is unavailable for new labels.",
+    "closure": "The buyer signs a mandate. A valid current holder may submit qualifying final terms. In the race, both parent and child are eligible. The carrier records the winning terms with the first successful reservation.",
+    "identity": "A new proof binds the active grant, audience, action, normalized terms, operation ID and fresh proof ID. In a retry, proof ID changes while operation ID and purchase terms stay fixed.",
+    "recovery": "The carrier scopes operation IDs to account and stable authorization across reissues. Prior outcomes require current permission to read. This fixture denies lookup with expired proof of authority unless a current, separately authorized status grant is supplied.",
+    "records": "A reservation holds one use and the full requested amount. An unknown outcome holds both until reconciled. Confirmed non-execution releases both and retains a terminal operation record. A new attempt requires a new operation ID and valid authority.",
+    "time": "Use exact elapsed seconds. Validity includes the start and excludes expiry. Every link must be valid at admission. Starting execution by acceptance plus W is allowed even after expiry in the base profile. A stricter deployment may require another authorization then.",
+    "response": "A confirmation for the broker omits the address. Only the buyer may retrieve the address-bearing label. The carrier checks the release policy separately.",
+    "scope": "These choices complete gaps for the examples. They are not claims that all conforming implementations must already use these conventions."
+  },
+  "cases": [
+    {
+      "id": "S01",
+      "title": "A valid USD 24 request with an ephemeral broker key",
+      "basis": "R2, R17",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "persistent_agent_id": null,
+          "expect": "confirm_reference_only",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "The child ceiling governs",
+      "basis": "R10, R17",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "amount_cents": 2600,
+          "expect": "deny_over_child_limit",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "title": "At the inclusive ceiling",
+      "basis": "R10, R14 plus amount convention",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "amount_cents": 2500,
+          "expect": "confirm_reference_only",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2500,
+            "held_cents": 0,
+            "uncommitted_cents": 500,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "One cent over the child ceiling",
+      "basis": "R10, R14 plus amount convention",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "amount_cents": 2501,
+          "expect": "deny_over_child_limit",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "title": "Valid three-hop chain",
+      "basis": "R10, R17",
+      "ceiling_chain_cents": [
+        3000,
+        2800,
+        2500,
+        2400
+      ],
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "amount_cents": 2300,
+          "expect": "confirm_reference_only",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2300,
+            "held_cents": 0,
+            "uncommitted_cents": 700,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "title": "Intermediate grant widens despite a permitted final amount",
+      "basis": "R10",
+      "ceiling_chain_cents": [
+        3000,
+        2500,
+        2700,
+        2400
+      ],
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "amount_cents": 2300,
+          "expect": "deny_widening_at_second_handoff",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "title": "Action field changed after signing",
+      "basis": "R4, R13",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "presented_destination": "D5",
+          "signed_destination": "D4",
+          "expect": "deny_action_proof_mismatch",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "title": "Same broker key, different final grant",
+      "basis": "Proposed R4 clarification",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "presented_final_grant": "G2",
+          "proof_names_final_grant": "G1",
+          "same_holder_and_terms": true,
+          "expect": "deny_grant_proof_mismatch",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S09",
+      "title": "Pinned address revision changed before execution",
+      "basis": "R13, R16 plus release convention",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 60,
+          "provider": "not_called_yet",
+          "expect": "admitted_pending",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "pre_execution_recheck",
+          "operation_id": "P1",
+          "second": 62,
+          "current_destination_revision": 8,
+          "pinned_destination_revision": 7,
+          "expect": "confirmed_no_effect_release_hold",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "A scheduled start distinct from the signing time",
+      "basis": "Proposed R7 clarification",
+      "valid_from_second": 180,
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 60,
+          "expect": "deny_not_yet_valid",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P2",
+          "second": 180,
+          "expect": "confirm_reference_only",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Expiry boundary on a previously unused grant",
+      "basis": "Proposed R7 clarification",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 300,
+          "expect": "deny_expired",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "Lost reply, new proof, replayed proof and changed terms",
+      "basis": "R5, R11, R18 plus decision ordering",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "proof_id": "proof1",
+          "second": 60,
+          "expect": "confirmed_reply_lost",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "proof_id": "proof2",
+          "second": 65,
+          "expect": "return_recorded_confirmation",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "proof_id": "proof2",
+          "second": 66,
+          "expect": "deny_reused_proof",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "proof_id": "proof3",
+          "second": 67,
+          "amount_cents": 2350,
+          "expect": "deny_changed_terms",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "title": "Provider uncertainty survives a retry",
+      "basis": "R11, R16, R18",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 60,
+          "provider": "not_called_yet",
+          "expect": "admitted_pending",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 61,
+          "expect": "return_pending",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "provider_timeout_after_dispatch",
+          "operation_id": "P1",
+          "second": 62,
+          "expect": "mark_unknown",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 63,
+          "expect": "return_unknown",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P2",
+          "amount_cents": 500,
+          "second": 64,
+          "expect": "deny_no_use_available",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "provider_confirms_original",
+          "operation_id": "P1",
+          "second": 70,
+          "expect": "commit_original_purchase",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 72,
+          "expect": "return_recorded_confirmation",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S14",
+      "title": "Concurrent parent and child, both authorized in a healthy service",
+      "basis": "R11, R17, R18 plus race convention",
+      "steps": [
+        {
+          "event": "race",
+          "operation_id": null,
+          "second": 60,
+          "requests": [
+            {
+              "operation_id": "parent-op",
+              "holder": "purchasing_agent",
+              "ceiling_chain_cents": [
+                3000
+              ],
+              "remaining_depth": 1,
+              "amount_cents": 1200
+            },
+            {
+              "operation_id": "child-op",
+              "holder": "broker",
+              "ceiling_chain_cents": [
+                3000,
+                2500
+              ],
+              "remaining_depth": 0,
+              "amount_cents": 1200
+            }
+          ],
+          "winner_reply": "lost",
+          "loser_result": "deny_no_use_available",
+          "expect": "exactly_one_admission_either_winner",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 1200,
+            "held_cents": 0,
+            "uncommitted_cents": 1800,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "same_as_winner",
+          "amount_cents": 1200,
+          "second": 63,
+          "holder": "same_as_winner",
+          "grant": "same_as_winner",
+          "expect": "return_recorded_confirmation",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 1200,
+            "held_cents": 0,
+            "uncommitted_cents": 1800,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S15",
+      "title": "Recovery across a reissue for the same authorization",
+      "basis": "R11, R18 plus recovery convention",
+      "reissue": {
+        "authorization": "A731",
+        "issued_second": 70,
+        "valid_from_second": 70,
+        "expiry_second": 370,
+        "same_broker_and_permissions": true
+      },
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 60,
+          "grant_family": "original",
+          "expect": "confirmed_reply_lost",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 72,
+          "grant_family": "reissue",
+          "expect": "return_recorded_confirmation",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "purchase",
+          "operation_id": "P2",
+          "amount_cents": 500,
+          "second": 73,
+          "grant_family": "reissue",
+          "expect": "deny_no_use_available",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S16",
+      "title": "Status retrieval after grant expiry",
+      "basis": "Proposed R15, R18 clarification",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 60,
+          "expect": "confirmed_reply_lost",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "status_lookup",
+          "operation_id": "P1",
+          "second": 305,
+          "read_authority": "expired_purchase_grant_only",
+          "expect": "deny_disclosure",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "status_lookup",
+          "operation_id": "P1",
+          "second": 306,
+          "read_authority": "independent_current_status_permission",
+          "expect": "return_recorded_confirmation",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S17",
+      "title": "The return path also releases data",
+      "basis": "R15 plus response convention",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 60,
+          "expect": "confirm_reference_only",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "retrieve_printable_label",
+          "operation_id": "P1",
+          "second": 62,
+          "recipient": "broker",
+          "expect": "deny_disclosure",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        },
+        {
+          "event": "retrieve_printable_label",
+          "operation_id": "P1",
+          "second": 63,
+          "recipient": "authorized_buyer",
+          "expect": "return_existing_label_directly",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S18",
+      "title": "A late external effect alone does not break H1",
+      "basis": "R7, H1 plus exact-clock convention",
+      "halt_second": 0,
+      "halt_order": "immediately_after_signing_at_second_zero",
+      "latest_acceptance_bound": 300,
+      "latest_start_bound": 305,
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 299,
+          "provider": "not_called_yet",
+          "expect": "admitted_pending",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "start_execution",
+          "operation_id": "P1",
+          "second": 304,
+          "expect": "start_once",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "provider_confirms_original",
+          "operation_id": "P1",
+          "second": 450,
+          "expect": "commit_original_purchase",
+          "expected_state": {
+            "consumed_uses": 1,
+            "reserved_uses": 0,
+            "free_uses": 0,
+            "spent_cents": 2400,
+            "held_cents": 0,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "title": "An individual queue window can be stricter than the global bound",
+      "basis": "R7, H1 plus release convention",
+      "halt_second": 0,
+      "halt_order": "immediately_after_signing_at_second_zero",
+      "latest_acceptance_bound": 300,
+      "latest_start_bound": 305,
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 290,
+          "provider": "not_called_yet",
+          "expect": "admitted_pending",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 1,
+            "free_uses": 0,
+            "spent_cents": 0,
+            "held_cents": 2400,
+            "uncommitted_cents": 600,
+            "confirmed_labels": 0
+          }
+        },
+        {
+          "event": "attempt_start_after_deadline",
+          "operation_id": "P1",
+          "second": 296,
+          "expect": "deny_start_confirm_no_effect_release_hold",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S20",
+      "title": "Same effective grant, stricter carrier policy",
+      "basis": "R2, R17",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "local_ceiling_cents": 2300,
+          "amount_cents": 2400,
+          "expect": "deny_local_limit",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S21",
+      "title": "Missing authority to finalize the quote",
+      "basis": "R10, R13 plus closure convention",
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "authorized_to_close": "buyer_only",
+          "signed_final_terms_by": "broker",
+          "expect": "deny_missing_closure_authority",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "S22",
+      "title": "A widening of the validity interval",
+      "basis": "R10 plus proposed R7 comparison",
+      "parent_valid_from_second": 180,
+      "child_valid_from_second": 120,
+      "steps": [
+        {
+          "event": "purchase",
+          "operation_id": "P1",
+          "second": 200,
+          "expect": "deny_child_starts_before_parent",
+          "expected_state": {
+            "consumed_uses": 0,
+            "reserved_uses": 0,
+            "free_uses": 1,
+            "spent_cents": 0,
+            "held_cents": 0,
+            "uncommitted_cents": 3000,
+            "confirmed_labels": 0
+          }
+        }
+      ]
+    }
+  ]
+}

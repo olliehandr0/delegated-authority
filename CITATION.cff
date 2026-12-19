@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: report
+title: "Verifying delegated authority across agent boundaries: a problem statement and candidate requirements"
+authors:
+  - family-names: Navarro
+    given-names: Alex
+    affiliation: Independent
+date-released: 2026-12-19
+url: "https://github.com/olliehandr0/delegated-authority"
+repository-code: "https://github.com/olliehandr0/delegated-authority"
+license: CC-BY-4.0
+abstract: >-
+  A problem statement and candidate requirements for verifying authority
+  that one AI agent delegates to another across organizational boundaries,
+  over A2A and MCP, with a worked example and comparison test cases.
+keywords:
+  - AI agents
+  - authorization
+  - delegation
+  - capabilities
+  - A2A
+  - MCP
